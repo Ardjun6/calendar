@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auth Test Page</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #1a1a2e;
+            color: #eee;
+        }
+        .section {
+            background: #16213e;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            border: 1px solid #0f3460;
+        }
+        h2 {
+            color: #6366f1;
+            margin-top: 0;
+        }
+        input, button {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border: 1px solid #0f3460;
+            background: #1a1a2e;
+            color: #eee;
+            font-size: 14px;
+        }
+        button {
+            background: #6366f1;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #4f46e5;
+        }
+        .result {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .success {
+            background: #10b981;
+            color: white;
+        }
+        .error {
+            background: #ef4444;
+            color: white;
+        }
+        .info {
+            background: #0f3460;
+            color: #eee;
+            border: 1px solid #6366f1;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔐 Authentication Test Page</h1>
+    <p>Test de authentication endpoints van de Calendar Bot API</p>
+
+    <div class="section">
+        <h2>1. Health Check</h2>
+        <button onclick="testHealth()">Test Health Endpoint</button>
+        <div id="healthResult" class="result info" style="display: none;"></div>
+    </div>
+
+    <div class="section">
+        <h2>2. Register</h2>
+        <input type="email" id="regEmail" placeholder="Email" value="test@example.com">
+        <input type="text" id="regUsername" placeholder="Username" value="testuser">
+        <input type="password" id="regPassword" placeholder="Password" value="Test123!@#">
+        <input type="text" id="regDisplayName" placeholder="Display Name (optional)" value="Test User">
+        <button onclick="testRegister()">Register</button>
+        <div id="registerResult" class="result info" style="display: none;"></div>
+    </div>
+
+    <div class="section">
+        <h2>3. Login</h2>
+        <input type="text" id="loginEmail" placeholder="Email or Username" value="testuser">
+        <input type="password" id="loginPassword" placeholder="Password" value="Test123!@#">
+        <button onclick="testLogin()">Login</button>
+        <div id="loginResult" class="result info" style="display: none;"></div>
+    </div>
+
+    <div class="section">
+        <h2>4. Validate Session</h2>
+        <p>Token wordt automatisch opgeslagen na succesvol inloggen</p>
+        <button onclick="testValidate()">Validate Session</button>
+        <div id="validateResult" class="result info" style="display: none;"></div>
+    </div>
+
+    <div class="section">
+        <h2>5. Logout</h2>
+        <button onclick="testLogout()">Logout</button>
+        <div id="logoutResult" class="result info" style="display: none;"></div>
+    </div>
+
+    <script>
+        let sessionToken = null;
+
+        async function testHealth() {
+            const resultDiv = document.getElementById('healthResult');
+            resultDiv.style.display = 'block';
+            resultDiv.textContent = 'Testing...';
+            resultDiv.className = 'result info';
+
+            try {
+                const response = await fetch('/api/health');
+                const data = await response.json();
+                resultDiv.textContent = JSON.stringify(data, null, 2);
+                resultDiv.className = response.ok ? 'result success' : 'result error';
+            } catch (error) {
+                resultDiv.textContent = 'Error: ' + error.message;
+                resultDiv.className = 'result error';
+            }
+        }
+
+        async function testRegister() {
+            const resultDiv = document.getElementById('registerResult');
+            resultDiv.style.display = 'block';
+            resultDiv.textContent = 'Testing...';
+            resultDiv.className = 'result info';
+
+            const email = document.getElementById('regEmail').value;
+            const username = document.getElementById('regUsername').value;
+            const password = document.getElementById('regPassword').value;
+            const displayName = document.getElementById('regDisplayName').value;
+
+            try {
+                const response = await fetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email,
+                        username,
+                        password,
+                        display_name: displayName || null
+                    })
+                });
+
+                const data = await response.json();
+                resultDiv.textContent = JSON.stringify(data, null, 2);
+                resultDiv.className = response.ok ? 'result success' : 'result error';
+            } catch (error) {
+                resultDiv.textContent = 'Error: ' + error.message;
+                resultDiv.className = 'result error';
+            }
+        }
+
+        async function testLogin() {
+            const resultDiv = document.getElementById('loginResult');
+            resultDiv.style.display = 'block';
+            resultDiv.textContent = 'Testing...';
+            resultDiv.className = 'result info';
+
+            const emailOrUsername = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email_or_username: emailOrUsername,
+                        password: password
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.token) {
+                    sessionToken = data.token;
+                    localStorage.setItem('sessionToken', data.token);
+                }
+
+                resultDiv.textContent = JSON.stringify(data, null, 2);
+                resultDiv.className = response.ok ? 'result success' : 'result error';
+            } catch (error) {
+                resultDiv.textContent = 'Error: ' + error.message;
+                resultDiv.className = 'result error';
+            }
+        }
+
+        async function testValidate() {
+            const resultDiv = document.getElementById('validateResult');
+            resultDiv.style.display = 'block';
+            resultDiv.className = 'result info';
+
+            const token = sessionToken || localStorage.getItem('sessionToken');
+            
+            if (!token) {
+                resultDiv.textContent = 'Error: No token found. Please login first.';
+                resultDiv.className = 'result error';
+                return;
+            }
+
+            resultDiv.textContent = 'Testing with token: ' + token.substring(0, 20) + '...';
+
+            try {
+                const response = await fetch('/api/auth/validate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                const data = await response.json();
+                resultDiv.textContent = JSON.stringify(data, null, 2);
+                resultDiv.className = response.ok ? 'result success' : 'result error';
+            } catch (error) {
+                resultDiv.textContent = 'Error: ' + error.message;
+                resultDiv.className = 'result error';
+            }
+        }
+
+        async function testLogout() {
+            const resultDiv = document.getElementById('logoutResult');
+            resultDiv.style.display = 'block';
+            resultDiv.className = 'result info';
+
+            const token = sessionToken || localStorage.getItem('sessionToken');
+            
+            if (!token) {
+                resultDiv.textContent = 'Error: No token found. Please login first.';
+                resultDiv.className = 'result error';
+                return;
+            }
+
+            resultDiv.textContent = 'Testing...';
+
+            try {
+                const response = await fetch('/api/auth/logout', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    sessionToken = null;
+                    localStorage.removeItem('sessionToken');
+                }
+
+                resultDiv.textContent = JSON.stringify(data, null, 2);
+                resultDiv.className = response.ok ? 'result success' : 'result error';
+            } catch (error) {
+                resultDiv.textContent = 'Error: ' + error.message;
+                resultDiv.className = 'result error';
+            }
+        }
+    </script>
+</body>
+</html>

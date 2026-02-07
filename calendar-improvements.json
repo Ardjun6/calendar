@@ -1,0 +1,512 @@
+{
+  "project": "calendar-bot-v2",
+  "version": "2.0.0",
+  "description": "Enhanced Discord Calendar Bot with n8n Integration",
+  
+  "deployment": {
+    "docker_compose_service": {
+      "calendar-app": {
+        "build": {
+          "context": "./calendar"
+        },
+        "container_name": "calendar-app",
+        "restart": "unless-stopped",
+        "ports": ["8080:8080"],
+        "environment": {
+          "DATABASE_URL": "postgresql://calendar:Shadow2991@calendar-postgres:5432/calendar_db",
+          "DISCORD_TOKEN": "${DISCORD_TOKEN}",
+          "NOTIFICATION_CHANNEL_ID": "1467835439799996507",
+          "ALLOWED_USER_IDS": "1467261485586845990",
+          "DEFAULT_TIMEZONE": "Europe/Amsterdam",
+          "BOT_LANGUAGE": "nl",
+          "ICAL_SYNC_INTERVAL": "30",
+          "ICAL_LOOKAHEAD_DAYS": "90",
+          "DEFAULT_REMINDER_MINUTES": "15",
+          "REMINDERS_ENABLED": "true",
+          "CHANGE_NOTIFICATIONS_ENABLED": "true",
+          "LOG_LEVEL": "INFO",
+          "API_ENABLED": "true",
+          "API_HOST": "0.0.0.0",
+          "API_PORT": "8080",
+          "API_TOKEN": "36a7ddc9f516c8b71f5f24da69d570aadf25e0ba98cb3fd4e08f8ea277d9880d",
+          "API_WEBHOOK_SECRET": "your-webhook-secret-here",
+          "N8N_BASE_URL": "http://n8n:5678",
+          "N8N_WEBHOOK_URL": "",
+          "USE_SLASH_COMMANDS": "true",
+          "USE_EMBEDS": "true",
+          "USE_BUTTONS": "true"
+        },
+        "depends_on": ["calendar-postgres"],
+        "networks": ["webnet"]
+      },
+      "n8n": {
+        "image": "n8nio/n8n",
+        "container_name": "n8n",
+        "restart": "unless-stopped",
+        "ports": ["5678:5678"],
+        "environment": {
+          "N8N_BASIC_AUTH_ACTIVE": "true",
+          "N8N_BASIC_AUTH_USER": "admin",
+          "N8N_BASIC_AUTH_PASSWORD": "${N8N_PASSWORD}",
+          "WEBHOOK_URL": "http://n8n:5678",
+          "GENERIC_TIMEZONE": "Europe/Amsterdam"
+        },
+        "volumes": ["n8n_data:/home/node/.n8n"],
+        "networks": ["webnet"]
+      }
+    },
+    "volumes_to_add": {
+      "n8n_data": {}
+    }
+  },
+
+  "features": {
+    "discord_improvements": {
+      "slash_commands": {
+        "enabled": true,
+        "commands": [
+          {
+            "name": "/add",
+            "description": "Add a new event with parameters",
+            "parameters": ["datum", "tijd", "titel", "duur", "herhaal", "notities"]
+          },
+          {
+            "name": "/quick",
+            "description": "Quick add with modal form"
+          },
+          {
+            "name": "/today",
+            "description": "Show today's events"
+          },
+          {
+            "name": "/tomorrow",
+            "description": "Show tomorrow's events"
+          },
+          {
+            "name": "/week",
+            "description": "Show this week's events"
+          },
+          {
+            "name": "/on",
+            "description": "Show events on specific date",
+            "parameters": ["datum"]
+          },
+          {
+            "name": "/edit",
+            "description": "Edit an event",
+            "parameters": ["event_id", "titel", "datum", "tijd", "duur", "notities"]
+          },
+          {
+            "name": "/del",
+            "description": "Delete an event with confirmation",
+            "parameters": ["event_id"]
+          },
+          {
+            "name": "/search",
+            "description": "Search events",
+            "parameters": ["query"]
+          },
+          {
+            "name": "/ical add",
+            "description": "Add iCal source"
+          },
+          {
+            "name": "/ical list",
+            "description": "List iCal sources"
+          },
+          {
+            "name": "/ical remove",
+            "description": "Remove iCal source"
+          },
+          {
+            "name": "/ical sync",
+            "description": "Sync iCal sources"
+          },
+          {
+            "name": "/help",
+            "description": "Show help"
+          }
+        ]
+      },
+      "embeds": {
+        "enabled": true,
+        "features": [
+          "Rich event display with colors",
+          "Event list with icons",
+          "Week view grouped by day",
+          "Success/error/info embeds"
+        ]
+      },
+      "interactive_components": {
+        "enabled": true,
+        "components": [
+          "Delete confirmation buttons",
+          "Reminder snooze buttons (+5m, +15m, +1h)",
+          "Modal forms for quick add",
+          "Navigation buttons for date browsing"
+        ]
+      }
+    },
+
+    "api_improvements": {
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/health",
+          "description": "Health check for n8n monitoring"
+        },
+        {
+          "method": "GET",
+          "path": "/api/events",
+          "description": "List events with filtering",
+          "query_params": ["owner_id", "start", "end", "days", "limit", "offset", "tags"]
+        },
+        {
+          "method": "POST",
+          "path": "/api/events",
+          "description": "Create event (n8n compatible)",
+          "body": "EventCreate model with external_id support"
+        },
+        {
+          "method": "GET",
+          "path": "/api/events/{event_id}",
+          "description": "Get single event"
+        },
+        {
+          "method": "GET",
+          "path": "/api/events/by-external-id/{external_id}",
+          "description": "Find event by external ID (prevents duplicates)"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/events/{event_id}",
+          "description": "Update event"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/events/{event_id}",
+          "description": "Delete event"
+        },
+        {
+          "method": "POST",
+          "path": "/api/webhooks/n8n",
+          "description": "Receive n8n webhooks for create/notify/sync"
+        },
+        {
+          "method": "GET",
+          "path": "/api/ical/sources",
+          "description": "List iCal sources"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ical/sources",
+          "description": "Add iCal source"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ical/sources/{source_id}/sync",
+          "description": "Trigger iCal sync"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/ical/sources/{source_id}",
+          "description": "Delete iCal source"
+        }
+      ],
+      "authentication": {
+        "methods": [
+          "X-API-Token header (for n8n)",
+          "Authorization: Bearer token"
+        ]
+      }
+    }
+  },
+
+  "n8n_workflows": {
+    "google_calendar_sync": {
+      "name": "Google Calendar → Discord Calendar",
+      "description": "Sync events from Google Calendar to your Discord bot",
+      "trigger": "Schedule (every 15 minutes)",
+      "nodes": [
+        {
+          "type": "n8n-nodes-base.scheduleTrigger",
+          "parameters": {
+            "rule": {"interval": [{"field": "minutes", "minutesInterval": 15}]}
+          }
+        },
+        {
+          "type": "n8n-nodes-base.googleCalendar",
+          "operation": "getAll",
+          "parameters": {
+            "calendarId": "primary",
+            "timeMin": "={{ $now.toISO() }}",
+            "timeMax": "={{ $now.plus({ days: 30 }).toISO() }}"
+          }
+        },
+        {
+          "type": "n8n-nodes-base.httpRequest",
+          "name": "Check if exists",
+          "parameters": {
+            "method": "GET",
+            "url": "http://calendar-app:8080/api/events/by-external-id/{{ $json.id }}",
+            "headers": {"X-API-Token": "{{ $credentials.calendarApiToken }}"},
+            "continueOnFail": true
+          }
+        },
+        {
+          "type": "n8n-nodes-base.if",
+          "name": "Is new event?",
+          "condition": "{{ $json.error === true }}"
+        },
+        {
+          "type": "n8n-nodes-base.httpRequest",
+          "name": "Create Event",
+          "parameters": {
+            "method": "POST",
+            "url": "http://calendar-app:8080/api/events?owner_id=YOUR_DISCORD_ID",
+            "headers": {"X-API-Token": "{{ $credentials.calendarApiToken }}"},
+            "body": {
+              "title": "={{ $('Google Calendar').item.json.summary }}",
+              "start_time": "={{ $('Google Calendar').item.json.start.dateTime }}",
+              "end_time": "={{ $('Google Calendar').item.json.end.dateTime }}",
+              "description": "={{ $('Google Calendar').item.json.description }}",
+              "location": "={{ $('Google Calendar').item.json.location }}",
+              "external_id": "={{ $('Google Calendar').item.json.id }}",
+              "external_source": "google-calendar"
+            }
+          }
+        }
+      ]
+    },
+
+    "weekly_digest": {
+      "name": "Weekly Event Digest via Email",
+      "description": "Send weekly summary of upcoming events",
+      "trigger": "Every Monday at 8:00 AM",
+      "nodes": [
+        {
+          "type": "n8n-nodes-base.scheduleTrigger",
+          "parameters": {
+            "rule": {"interval": [{"field": "weeks", "triggerAtDay": [1], "triggerAtHour": 8}]}
+          }
+        },
+        {
+          "type": "n8n-nodes-base.httpRequest",
+          "name": "Get Week Events",
+          "parameters": {
+            "method": "GET",
+            "url": "http://calendar-app:8080/api/events?owner_id=YOUR_DISCORD_ID&days=7",
+            "headers": {"X-API-Token": "{{ $credentials.calendarApiToken }}"}
+          }
+        },
+        {
+          "type": "n8n-nodes-base.code",
+          "name": "Format Email",
+          "parameters": {
+            "jsCode": "const events = $input.first().json.events;\nlet html = '<h2>📅 Your Week Ahead</h2><ul>';\nfor (const event of events) {\n  const date = new Date(event.start_time).toLocaleDateString('nl-NL', {\n    weekday: 'long', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'\n  });\n  html += `<li><strong>${event.title}</strong><br>${date}</li>`;\n}\nhtml += '</ul>';\nreturn [{ json: { html, eventCount: events.length } }];"
+          }
+        },
+        {
+          "type": "n8n-nodes-base.emailSend",
+          "name": "Send Email",
+          "parameters": {
+            "to": "your@email.com",
+            "subject": "📅 Your Week: {{ $json.eventCount }} events",
+            "html": "={{ $json.html }}"
+          }
+        }
+      ]
+    },
+
+    "daily_reminder_slack": {
+      "name": "Daily Events to Slack",
+      "description": "Post today's events to Slack every morning",
+      "trigger": "Every day at 7:00 AM",
+      "nodes": [
+        {
+          "type": "n8n-nodes-base.scheduleTrigger",
+          "parameters": {
+            "rule": {"interval": [{"field": "days", "triggerAtHour": 7}]}
+          }
+        },
+        {
+          "type": "n8n-nodes-base.httpRequest",
+          "name": "Get Today Events",
+          "parameters": {
+            "method": "GET",
+            "url": "http://calendar-app:8080/api/events?owner_id=YOUR_DISCORD_ID&days=1",
+            "headers": {"X-API-Token": "{{ $credentials.calendarApiToken }}"}
+          }
+        },
+        {
+          "type": "n8n-nodes-base.if",
+          "name": "Has events?",
+          "condition": "{{ $json.total > 0 }}"
+        },
+        {
+          "type": "n8n-nodes-base.slack",
+          "name": "Post to Slack",
+          "parameters": {
+            "channel": "#calendar",
+            "text": "📅 *Today's Events*",
+            "attachments": [
+              {
+                "color": "#3788d8",
+                "text": "={{ $json.events.map(e => `• ${new Date(e.start_time).toLocaleTimeString('nl-NL', {hour:'2-digit', minute:'2-digit'})} - ${e.title}`).join('\\n') }}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+
+    "notion_sync": {
+      "name": "Sync to Notion Database",
+      "description": "Mirror events to a Notion database",
+      "trigger": "On event creation (via webhook)",
+      "webhook_url": "Set N8N_WEBHOOK_URL in calendar-app to your n8n webhook URL",
+      "nodes": [
+        {
+          "type": "n8n-nodes-base.webhook",
+          "parameters": {
+            "path": "calendar-events",
+            "httpMethod": "POST"
+          }
+        },
+        {
+          "type": "n8n-nodes-base.if",
+          "name": "Is event.created?",
+          "condition": "{{ $json.event_type === 'event.created' }}"
+        },
+        {
+          "type": "n8n-nodes-base.notion",
+          "operation": "create",
+          "parameters": {
+            "databaseId": "YOUR_NOTION_DATABASE_ID",
+            "properties": {
+              "Title": "={{ $json.data.title }}",
+              "Date": "={{ $json.data.start_time }}",
+              "Location": "={{ $json.data.location }}",
+              "Source": "Discord Calendar"
+            }
+          }
+        }
+      ]
+    },
+
+    "auto_meet_links": {
+      "name": "Auto-Add Google Meet Links",
+      "description": "Automatically create Google Meet link for new meetings",
+      "trigger": "On event creation (via webhook)",
+      "nodes": [
+        {
+          "type": "n8n-nodes-base.webhook",
+          "parameters": {
+            "path": "new-meeting",
+            "httpMethod": "POST"
+          }
+        },
+        {
+          "type": "n8n-nodes-base.if",
+          "name": "Is meeting?",
+          "condition": "{{ $json.data.title.toLowerCase().includes('meeting') || $json.data.tags?.includes('meeting') }}"
+        },
+        {
+          "type": "n8n-nodes-base.googleCalendar",
+          "operation": "create",
+          "parameters": {
+            "calendarId": "primary",
+            "conferenceData": {"createRequest": {"requestId": "={{ $json.data.id }}"}},
+            "summary": "={{ $json.data.title }}"
+          }
+        },
+        {
+          "type": "n8n-nodes-base.httpRequest",
+          "name": "Update Event with Link",
+          "parameters": {
+            "method": "PUT",
+            "url": "http://calendar-app:8080/api/events/{{ $json.data.id }}?owner_id=YOUR_DISCORD_ID",
+            "headers": {"X-API-Token": "{{ $credentials.calendarApiToken }}"},
+            "body": {
+              "description": "={{ $json.data.description }}\\n\\n📹 Join: {{ $('Google Calendar').json.hangoutLink }}"
+            }
+          }
+        },
+        {
+          "type": "n8n-nodes-base.httpRequest",
+          "name": "Notify on Discord",
+          "parameters": {
+            "method": "POST",
+            "url": "http://calendar-app:8080/api/webhooks/n8n",
+            "headers": {"X-Webhook-Secret": "your-webhook-secret"},
+            "body": {
+              "event_type": "notify",
+              "data": {
+                "channel_id": "YOUR_CHANNEL_ID",
+                "message": "📹 Meet link added to {{ $json.data.title }}",
+                "embed_title": "Google Meet",
+                "embed_description": "{{ $('Google Calendar').json.hangoutLink }}"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+
+  "n8n_setup_guide": {
+    "step1_credentials": {
+      "description": "Create Calendar API credential in n8n",
+      "type": "Header Auth",
+      "name": "Calendar Bot API",
+      "header_name": "X-API-Token",
+      "header_value": "36a7ddc9f516c8b71f5f24da69d570aadf25e0ba98cb3fd4e08f8ea277d9880d"
+    },
+    "step2_test_connection": {
+      "description": "Test API connectivity",
+      "command": "curl -H 'X-API-Token: YOUR_TOKEN' http://calendar-app:8080/api/health"
+    },
+    "step3_import_workflows": {
+      "description": "Import the workflow JSONs into n8n",
+      "instructions": [
+        "Go to n8n dashboard",
+        "Click 'Add Workflow'",
+        "Import from JSON",
+        "Replace YOUR_DISCORD_ID with your actual Discord user ID",
+        "Connect your credentials"
+      ]
+    }
+  },
+
+  "api_usage_examples": {
+    "list_events": {
+      "curl": "curl -H 'X-API-Token: YOUR_TOKEN' 'http://localhost:8080/api/events?owner_id=YOUR_DISCORD_ID&days=7'"
+    },
+    "create_event": {
+      "curl": "curl -X POST -H 'X-API-Token: YOUR_TOKEN' -H 'Content-Type: application/json' 'http://localhost:8080/api/events?owner_id=YOUR_DISCORD_ID' -d '{\"title\":\"Test Meeting\",\"start_time\":\"2026-02-15T10:00:00\",\"duration_minutes\":60}'"
+    },
+    "send_notification": {
+      "curl": "curl -X POST -H 'X-Webhook-Secret: YOUR_SECRET' -H 'Content-Type: application/json' 'http://localhost:8080/api/webhooks/n8n' -d '{\"event_type\":\"notify\",\"data\":{\"channel_id\":\"YOUR_CHANNEL\",\"message\":\"Hello from n8n!\"}}'"
+    }
+  },
+
+  "environment_variables": {
+    "required": [
+      "DATABASE_URL",
+      "DISCORD_TOKEN",
+      "NOTIFICATION_CHANNEL_ID"
+    ],
+    "recommended": [
+      "API_TOKEN",
+      "API_WEBHOOK_SECRET",
+      "ALLOWED_USER_IDS"
+    ],
+    "optional": [
+      "N8N_BASE_URL",
+      "N8N_WEBHOOK_URL",
+      "USE_SLASH_COMMANDS",
+      "USE_EMBEDS",
+      "USE_BUTTONS"
+    ]
+  }
+}

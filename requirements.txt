@@ -1,0 +1,57 @@
+# Discord Calendar Application - Dependencies
+# Enhanced with real-time sync, team collaboration, and analytics
+
+# Discord
+discord.py>=2.3.0
+
+# Database
+asyncpg>=0.29.0
+SQLAlchemy>=2.0.0
+alembic>=1.13.0
+psycopg2-binary>=2.9.9
+
+# Redis (real-time features)
+redis>=5.0.0
+aioredis>=2.0.0
+
+# Web framework (REST API + WebSocket)
+fastapi>=0.109.0
+uvicorn[standard]>=0.27.0
+websockets>=12.0
+
+# iCal handling
+icalendar>=5.0.0
+recurring-ical-events>=2.1.0
+
+# HTTP client
+aiohttp>=3.9.0
+httpx>=0.26.0
+
+# Date/time handling
+python-dateutil>=2.8.0
+pytz>=2024.1
+
+# Configuration
+python-dotenv>=1.0.0
+pydantic>=2.5.0
+pydantic-settings>=2.1.0
+
+# Task scheduling
+APScheduler>=3.10.0
+
+# Caching
+cachetools>=5.3.0
+
+# Email
+Jinja2>=3.1.0
+aiosmtplib>=3.0.0
+
+# Monitoring
+prometheus-client>=0.19.0
+
+# Utilities
+orjson>=3.9.0
+
+# Development & Testing
+pytest>=7.4.0
+pytest-asyncio>=0.23.0
