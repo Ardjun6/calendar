@@ -983,7 +983,12 @@ function renderCalendarDay(day, isOtherMonth, isToday, events, date) {
     if (isOtherMonth) classes.push('other-month');
     if (isToday) classes.push('today');
 
-    const eventsHtml = events.slice(0, 3).map(event => `<div class="day-event" style="background: ${getEventColor(event)}" data-event-id="${event.id}">${event.title}</div>`).join('');
+    const eventsHtml = events.slice(0, 3).map(event => {
+        const safeId = escapeAttr(event.id);
+        const safeTitle = escapeHtml(event.title || 'Zonder titel');
+        const safeColor = escapeAttr(getEventColor(event));
+        return `<div class="day-event" style="background: ${safeColor}" data-event-id="${safeId}">${safeTitle}</div>`;
+    }).join('');
     const moreCount = events.length - 3;
 
     return `
@@ -1060,8 +1065,8 @@ async function renderWeekView() {
             const height = Math.max(duration * 60, 20);
             
             gridHtml += `
-                <div class="week-event" style="top: ${top}px; height: ${height}px; background: ${getEventColor(event)}" data-event-id="${event.id}">
-                    <div class="week-event-title">${event.title}</div>
+                <div class="week-event" style="top: ${top}px; height: ${height}px; background: ${escapeAttr(getEventColor(event))}" data-event-id="${escapeAttr(event.id)}">
+                    <div class="week-event-title">${escapeHtml(event.title || 'Zonder titel')}</div>
                     <div class="week-event-time">${formatTime(startTime)}</div>
                 </div>
             `;
@@ -1121,10 +1126,10 @@ async function renderDayView() {
         const height = Math.max(duration * 60, 30);
         
         gridHtml += `
-            <div class="day-event" style="top: ${top}px; height: ${height}px; background: ${getEventColor(event)}" data-event-id="${event.id}">
-                <div class="day-event-title">${event.title}</div>
+            <div class="day-event" style="top: ${top}px; height: ${height}px; background: ${escapeAttr(getEventColor(event))}" data-event-id="${escapeAttr(event.id)}">
+                <div class="day-event-title">${escapeHtml(event.title || 'Zonder titel')}</div>
                 <div class="day-event-time">${formatTime(startTime)} - ${formatTime(endTime)}</div>
-                ${event.location ? `<div class="day-event-location">${event.location}</div>` : ''}
+                ${event.location ? `<div class="day-event-location">${escapeHtml(event.location)}</div>` : ''}
             </div>
         `;
     });
