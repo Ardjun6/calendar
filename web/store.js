@@ -105,7 +105,7 @@
       return this.init();
     }
     async signUp(email, password) {
-      const data = this.check(await this.sb.auth.signUp({ email, password }));
+      const data = this.check(await this.sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } }));
       if (!data.session) return { user: null, confirm: true };
       return this.init();
     }
@@ -119,7 +119,7 @@
 
     async listCalendars() {
       const own = this.check(await this.sb.from("calendars").select("*").eq("owner", this.user.id));
-      const shared = this.check(await this.sb.from("calendar_members").select("role, calendars(*, profiles(email))").eq("user_id", this.user.id));
+      const shared = this.check(await this.sb.from("calendar_members").select("role, calendars(*, profiles!calendars_owner_fkey(email))").eq("user_id", this.user.id));
       return [
         ...own.map((c) => ({ ...c, role: "owner" })),
         ...shared.filter((m) => m.calendars).map((m) => ({ ...m.calendars, role: m.role, owner_email: m.calendars.profiles?.email })),
@@ -153,7 +153,7 @@
     async deleteEvent(id) { this.check(await this.sb.from("events").delete().eq("id", id)); }
 
     async listShares(calendarId) {
-      return this.check(await this.sb.from("calendar_members").select("role, profiles(email)").eq("calendar_id", calendarId))
+      return this.check(await this.sb.from("calendar_members").select("role, profiles!calendar_members_user_id_fkey(email)").eq("calendar_id", calendarId))
         .map((m) => ({ email: m.profiles?.email, role: m.role }));
     }
     async share(calendarId, email, role) {
