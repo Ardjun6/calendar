@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agenda</title>
+  <link rel="stylesheet" href="calendar.css">
+</head>
+<body>
+  <div id="auth" hidden>
+    <form id="auth-form" class="card">
+      <h1><span class="logo"></span>Agenda</h1>
+      <p id="auth-intro">Log in om je agenda te zien.</p>
+      <label>E-mail <input name="email" type="email" autocomplete="email" required></label>
+      <label>Wachtwoord <input name="password" type="password" autocomplete="current-password" minlength="6" required></label>
+      <p id="auth-error" class="error" role="alert"></p>
+      <button type="submit" class="primary" id="auth-submit">Inloggen</button>
+      <button type="button" class="link" id="auth-toggle">Nog geen account? Account maken</button>
+    </form>
+  </div>
+
+  <div id="cal" hidden>
+    <header id="top">
+      <button class="icon" id="menu" title="Hoofdmenu" aria-label="Zijbalk tonen of verbergen">☰</button>
+      <span class="brand"><span class="logo"></span>Agenda</span>
+      <button id="today" title="Vandaag (t)">Vandaag</button>
+      <button class="icon" id="prev" title="Vorige periode (k)" aria-label="Vorige">‹</button>
+      <button class="icon" id="next" title="Volgende periode (j)" aria-label="Volgende">›</button>
+      <h2 id="title"></h2>
+      <input id="search" type="search" placeholder="Zoeken (/)" aria-label="Zoeken">
+      <select id="view" aria-label="Weergave">
+        <option value="day">Dag (d)</option>
+        <option value="week">Week (w)</option>
+        <option value="month">Maand (m)</option>
+        <option value="agenda">Planning (a)</option>
+      </select>
+      <button class="icon" id="theme" title="Licht of donker" aria-label="Thema wisselen">◐</button>
+      <button id="account" class="avatar" title=""></button>
+    </header>
+
+    <aside id="side">
+      <button id="create" class="fab"><span>+</span> Maken</button>
+      <div id="mini"></div>
+      <section>
+        <h3>Mijn agenda's <button class="icon small" id="add-cal" title="Agenda toevoegen" aria-label="Agenda toevoegen">+</button></h3>
+        <ul id="cals-own" class="cals"></ul>
+      </section>
+      <section id="shared-section" hidden>
+        <h3>Gedeeld met mij</h3>
+        <ul id="cals-shared" class="cals"></ul>
+      </section>
+      <section id="invites-section" hidden>
+        <h3>Uitnodigingen</h3>
+        <ul id="invites"></ul>
+      </section>
+      <section class="tools">
+        <button id="import">Importeren (.ics / Google)</button>
+        <button id="export">Exporteren (.ics)</button>
+        <button id="weblink">Web-link delen</button>
+        <input id="import-file" type="file" accept=".ics,text/calendar" multiple hidden>
+      </section>
+      <p id="mode-note" class="note"></p>
+    </aside>
+
+    <main id="main"></main>
+
+    <form id="ai" autocomplete="off">
+      <span class="spark">✦</span>
+      <input id="ai-input" placeholder="Vraag de AI: 'zet vrijdag 15:00 tandarts', 'verplaats mijn lunch naar 13:00', 'wat heb ik morgen?'" aria-label="Vraag de AI">
+      <button type="submit" id="ai-send">Vraag</button>
+      <div id="ai-reply" role="status" hidden><span></span><button type="button" id="ai-undo" hidden>Ongedaan maken</button><button type="button" class="icon small" id="ai-close" aria-label="Sluiten">✕</button></div>
+    </form>
+  </div>
+
+  <div id="pop" class="card" hidden role="dialog" aria-label="Afspraak"></div>
+
+  <dialog id="editor">
+    <form method="dialog" id="ev-form">
+      <input name="title" class="title" placeholder="Titel toevoegen" aria-label="Titel">
+      <div class="row">
+        <input name="sdate" type="date" required aria-label="Begindatum">
+        <input name="stime" type="time" step="900" aria-label="Begintijd">
+        <span>tot</span>
+        <input name="etime" type="time" step="900" aria-label="Eindtijd">
+        <input name="edate" type="date" required aria-label="Einddatum">
+      </div>
+      <div class="row">
+        <label class="check"><input name="allday" type="checkbox"> Hele dag</label>
+        <select name="repeat" aria-label="Herhaling"></select>
+      </div>
+      <div class="row" id="repeat-custom" hidden>
+        <label>Elke <input name="interval" type="number" min="1" value="1" style="width:4em"></label>
+        <select name="freq"><option value="DAILY">dag(en)</option><option value="WEEKLY">week/weken</option><option value="MONTHLY">maand(en)</option><option value="YEARLY">jaar</option></select>
+        <span id="byday"></span>
+        <label>tot <input name="until" type="date"></label>
+      </div>
+      <label class="field"><span>⌖</span><input name="location" placeholder="Locatie toevoegen"></label>
+      <label class="field"><span>☰</span><textarea name="description" rows="3" placeholder="Beschrijving toevoegen"></textarea></label>
+      <label class="field"><span>☺</span><input name="guests" placeholder="Gasten (e-mailadressen, gescheiden door komma's)"></label>
+      <div class="row">
+        <label class="field"><span>⏰</span><select name="reminder">
+          <option value="">Geen herinnering</option><option value="0">Bij aanvang</option><option value="5">5 minuten van tevoren</option>
+          <option value="10">10 minuten van tevoren</option><option value="30">30 minuten van tevoren</option><option value="60">1 uur van tevoren</option>
+          <option value="1440">1 dag van tevoren</option></select></label>
+        <label class="field"><span>▣</span><select name="calendar" aria-label="Agenda"></select></label>
+      </div>
+      <fieldset id="scope" hidden>
+        <legend>Terugkerende afspraak wijzigen</legend>
+        <label class="check"><input type="radio" name="scope" value="this" checked> Deze afspraak</label>
+        <label class="check"><input type="radio" name="scope" value="all"> Alle afspraken</label>
+      </fieldset>
+      <menu>
+        <button value="delete" id="ev-delete" class="danger">Verwijderen</button>
+        <span class="grow"></span>
+        <button value="cancel" formnovalidate>Annuleren</button>
+        <button value="save" class="primary">Opslaan</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <dialog id="cal-dialog">
+    <form method="dialog" id="cal-form">
+      <h3 id="cal-dialog-title">Agenda</h3>
+      <label>Naam <input name="name" required></label>
+      <div id="palette" role="radiogroup" aria-label="Kleur"></div>
+      <section id="share-box">
+        <h4>Delen met specifieke personen</h4>
+        <ul id="share-list"></ul>
+        <div class="row">
+          <input name="share_email" type="email" placeholder="E-mailadres">
+          <select name="share_role"><option value="viewer">Alles zien</option><option value="editor">Wijzigingen aanbrengen</option></select>
+          <button type="button" id="share-add">Toevoegen</button>
+        </div>
+        <p class="note" id="share-note"></p>
+      </section>
+      <menu>
+        <button value="delete" id="cal-delete" class="danger">Agenda verwijderen</button>
+        <button type="button" id="cal-export">Exporteren</button>
+        <span class="grow"></span>
+        <button value="cancel" formnovalidate>Annuleren</button>
+        <button value="save" class="primary">Opslaan</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <dialog id="confirm">
+    <form method="dialog">
+      <p id="confirm-text"></p>
+      <menu id="confirm-buttons"></menu>
+    </form>
+  </dialog>
+
+  <div id="toast" role="status" hidden></div>
+
+  <script src="config.js"></script>
+  <script src="vendor/supabase.js"></script>
+  <script src="time.js"></script>
+  <script src="store.js"></script>
+  <script src="ics.js"></script>
+  <script src="calendar.js"></script>
+</body>
+</html>
