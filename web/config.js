@@ -5,7 +5,7 @@ window.CAL_CONFIG = {
   SUPABASE_URL: "",
   SUPABASE_ANON_KEY: "",
   // Public URL of the web version (Vercel). Shown as the link you can share.
-  PUBLIC_URL: "",
+  PUBLIC_URL: "https://calendar-seven-ochre.vercel.app",
   // Web AI endpoint (Supabase Edge Function "calendar-ai"). Defaults to
   // `${SUPABASE_URL}/functions/v1/calendar-ai` once Supabase is set.
   AI_ENDPOINT: "",
