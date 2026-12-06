@@ -1,0 +1,8 @@
+{
+  "name": "agenda-ai-worker",
+  "private": true,
+  "type": "module",
+  "description": "Answers the web calendar's AI questions with a local AI (claude, codex, ollama).",
+  "scripts": { "start": "node agenda-ai-worker.mjs" },
+  "dependencies": { "@supabase/supabase-js": "^2.49.0" }
+}

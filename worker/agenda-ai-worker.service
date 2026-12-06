@@ -1,0 +1,17 @@
+# systemd user service: copy to ~/.config/systemd/user/ and set AGENDA_AI_USERS.
+#   systemctl --user daemon-reload && systemctl --user enable --now agenda-ai-worker
+[Unit]
+Description=Agenda: local AI for the web calendar
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/Projects/calendar/worker
+Environment=AGENDA_AI_USERS=you@example.com
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin
+ExecStart=/usr/bin/env node agenda-ai-worker.mjs
+Restart=on-failure
+RestartSec=10
+Nice=10
+
+[Install]
+WantedBy=default.target

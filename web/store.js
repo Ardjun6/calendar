@@ -162,6 +162,29 @@
     async unshare(calendarId, email) {
       this.check(await this.sb.rpc("unshare_calendar", { cal: calendarId, member_email: email.toLowerCase() }));
     }
+    // Local AI: backends of a worker on my own computer that checked in during the last minute.
+    async aiBackends() {
+      const since = new Date(Date.now() - 60000).toISOString();
+      const rows = this.check(await this.sb.from("ai_workers").select("backends").eq("user_id", this.user.id).gte("seen_at", since));
+      return rows[0]?.backends || [];
+    }
+    // Queue a question for the local AI worker and wait for its answer.
+    async askLocalAi(backend, payload) {
+      const row = this.check(await this.sb.from("ai_requests").insert({ backend, payload }).select("id").single());
+      const started = Date.now();
+      for (;;) {
+        await new Promise((r) => setTimeout(r, 1000));
+        const r = this.check(await this.sb.from("ai_requests").select("status, result, error").eq("id", row.id).single());
+        if (r.status === "done") { this.sb.from("ai_requests").delete().eq("id", row.id).then(() => {}); return r.result; }
+        if (r.status === "error") { this.sb.from("ai_requests").delete().eq("id", row.id).then(() => {}); throw new Error(r.error); }
+        const waited = Date.now() - started;
+        if ((r.status === "pending" && waited > 20000) || waited > 200000) {
+          await this.sb.from("ai_requests").delete().eq("id", row.id);
+          throw new Error(r.status === "pending" ? "je computer met de lokale AI reageert niet. Staat hij aan?" : "de lokale AI deed er te lang over.");
+        }
+      }
+    }
+
     // Public read-only link: returns the token, or null when switched off.
     async setPublic(calendarId, enabled) {
       return this.check(await this.sb.rpc("set_calendar_public", { cal: calendarId, enabled }));

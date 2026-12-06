@@ -171,6 +171,7 @@ html.embed #top .brand { display: none; }
 #ai:focus-within { border-color: var(--accent); background: var(--panel); }
 #ai .spark { color: var(--accent); font-size: 18px; }
 #ai input { flex: 1; border: 0; background: transparent; padding: 8px 4px; outline: none; }
+#ai-backend { border: 0; background: transparent; color: var(--muted); max-width: 11em; }
 #ai button[type=submit] { background: var(--accent); color: #fff; border: 0; }
 :root[data-theme=dark] #ai button[type=submit] { color: #0a0c14; }
 #ai.busy .spark { animation: spin 1.2s linear infinite; }

@@ -232,6 +232,42 @@ revoke all on function public.set_calendar_public(uuid, boolean), public.public_
 grant execute on function public.set_calendar_public(uuid, boolean) to authenticated;
 grant execute on function public.public_calendar(uuid) to anon, authenticated;
 
+-- Local AI: the website queues a request in ai_requests; a worker on the
+-- owner's computer (worker/agenda-ai-worker.mjs, service role) answers it with
+-- a local AI and keeps a heartbeat with its backends in ai_workers.
+create table if not exists public.ai_workers (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  backends text[] not null default '{}',
+  seen_at timestamptz not null default now()
+);
+
+create table if not exists public.ai_requests (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  backend text not null,
+  payload jsonb not null,
+  status text not null default 'pending' check (status in ('pending', 'working', 'done', 'error')),
+  result jsonb,
+  error text,
+  created_at timestamptz not null default now()
+);
+
+alter table public.ai_workers enable row level security;
+alter table public.ai_requests enable row level security;
+drop policy if exists ai_workers_read on public.ai_workers;
+create policy ai_workers_read on public.ai_workers for select to authenticated using (user_id = auth.uid());
+drop policy if exists ai_requests_read on public.ai_requests;
+create policy ai_requests_read on public.ai_requests for select to authenticated using (user_id = auth.uid());
+drop policy if exists ai_requests_insert on public.ai_requests;
+create policy ai_requests_insert on public.ai_requests for insert to authenticated with check (user_id = auth.uid() and status = 'pending');
+drop policy if exists ai_requests_delete on public.ai_requests;
+create policy ai_requests_delete on public.ai_requests for delete to authenticated using (user_id = auth.uid());
+
+revoke all on public.ai_workers, public.ai_requests from public, anon, authenticated;
+grant select on public.ai_workers, public.ai_requests to authenticated;
+grant insert (backend, payload) on public.ai_requests to authenticated;
+grant delete on public.ai_requests to authenticated;
+
 do $$
 declare
   table_name text;

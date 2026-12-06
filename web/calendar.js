@@ -108,7 +108,11 @@
     $("#cal").hidden = false;
     await reload();
     setupAccount();
-    if (!S.readOnly) startReminders();
+    if (!S.readOnly) {
+      startReminders();
+      refreshAiBackends();
+      setInterval(refreshAiBackends, 30000);
+    }
   }
 
   // ---------- auth ----------
@@ -943,8 +947,12 @@
 
   async function callAi(payload) {
     if (inApp) return parentCall("ai", payload);
-    const endpoint = cfg.AI_ENDPOINT || (cfg.SUPABASE_URL ? `${cfg.SUPABASE_URL}/functions/v1/calendar-ai` : "");
-    if (!endpoint || S.store.mode !== "supabase") throw new Error("De AI werkt op het web zodra Supabase en de calendar-ai functie gekoppeld zijn.");
+    if (S.store.mode === "supabase") {
+      const backend = $("#ai-backend").value;
+      if (backend) return S.store.askLocalAi(backend, payload);
+    }
+    const endpoint = cfg.AI_ENDPOINT;
+    if (!endpoint || S.store.mode !== "supabase") throw new Error("de lokale AI staat uit. Start de AI-worker op je computer (zie worker/README.md).");
     const res = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json", apikey: cfg.SUPABASE_ANON_KEY, Authorization: `Bearer ${await S.store.token()}` },
@@ -994,6 +1002,20 @@
     }
     return steps;
   }
+
+  // Which local AIs the worker on my computer offers; refreshed every 30 seconds.
+  async function refreshAiBackends() {
+    const sel = $("#ai-backend");
+    if (inApp || S.store?.mode !== "supabase") { sel.hidden = true; return; }
+    const list = await S.store.aiBackends().catch(() => []);
+    const want = sel.value || localStorage.getItem("rmdcal:ai-backend");
+    const label = (b) => b === "claude" ? "Claude (lokaal)" : b === "codex" ? "Codex (lokaal)" : b.startsWith("ollama:") ? `Ollama ${b.slice(7)}` : b;
+    sel.replaceChildren(...(list.length ? list.map((b) => el("option", { value: b }, label(b))) : [el("option", { value: "" }, "Lokale AI uit")]));
+    if (list.includes(want)) sel.value = want;
+    sel.hidden = false;
+    sel.title = list.length ? "Welke AI op je computer antwoordt" : "Start de AI-worker op je computer om de AI te gebruiken";
+  }
+  $("#ai-backend").addEventListener("change", (e) => localStorage.setItem("rmdcal:ai-backend", e.target.value));
 
   aiForm.addEventListener("submit", async (e) => {
     e.preventDefault();
