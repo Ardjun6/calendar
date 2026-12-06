@@ -192,6 +192,46 @@ grant execute on function public.can_read_calendar(uuid), public.can_write_calen
   public.calendar_is_event_guest(uuid), public.share_calendar(uuid, text, text), public.unshare_calendar(uuid, text)
 to authenticated;
 
+-- Public read-only link: the owner turns it on per calendar; anyone with the
+-- token sees the calendar's events (without guests) through public_calendar().
+alter table public.calendars add column if not exists public_token uuid unique;
+
+create or replace function public.set_calendar_public(cal uuid, enabled boolean)
+returns uuid language plpgsql security definer set search_path = ''
+as $$
+declare
+  token uuid;
+begin
+  if not exists (select 1 from public.calendars where id = cal and owner = auth.uid()) then
+    raise exception 'Alleen de eigenaar kan een openbare link maken' using errcode = '42501';
+  end if;
+  update public.calendars
+  set public_token = case when enabled then coalesce(public_token, gen_random_uuid()) end
+  where id = cal
+  returning public_token into token;
+  return token;
+end;
+$$;
+
+create or replace function public.public_calendar(token uuid)
+returns jsonb language sql stable security definer set search_path = ''
+as $$
+  select jsonb_build_object(
+    'id', c.id, 'name', c.name, 'color', c.color,
+    'events', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', e.id, 'calendar_id', e.calendar_id, 'title', e.title, 'start_at', e.start_at, 'end_at', e.end_at,
+        'all_day', e.all_day, 'location', e.location, 'description', e.description,
+        'rrule', e.rrule, 'exdates', e.exdates, 'ics_uid', e.ics_uid))
+      from public.events e where e.calendar_id = c.id), '[]'::jsonb))
+  from public.calendars c
+  where token is not null and c.public_token = token;
+$$;
+
+revoke all on function public.set_calendar_public(uuid, boolean), public.public_calendar(uuid) from public, anon, authenticated;
+grant execute on function public.set_calendar_public(uuid, boolean) to authenticated;
+grant execute on function public.public_calendar(uuid) to anon, authenticated;
+
 do $$
 declare
   table_name text;

@@ -133,6 +133,12 @@
           <button type="button" id="share-add">Toevoegen</button>
         </div>
         <p class="note" id="share-note"></p>
+        <h4>Openbare link</h4>
+        <label class="check"><input type="checkbox" id="public-on"> Iedereen met de link kan meekijken, zonder account (alleen lezen, zonder gasten)</label>
+        <div class="row" id="public-row" hidden>
+          <input id="public-url" readonly aria-label="Openbare link">
+          <button type="button" id="public-copy">Kopiëren</button>
+        </div>
       </section>
       <menu>
         <button value="delete" id="cal-delete" class="danger">Agenda verwijderen</button>

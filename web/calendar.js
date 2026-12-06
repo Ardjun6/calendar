@@ -101,12 +101,14 @@
     try { res = await S.store.init(); } catch (err) { res = { user: null }; $("#auth-error").textContent = err.message; }
     if (!res.user) return showAuth();
     S.user = res.user;
+    S.readOnly = S.store.mode === "public";
+    document.documentElement.classList.toggle("public", S.readOnly);
     S.store.onChange(() => reload());
     $("#auth").hidden = true;
     $("#cal").hidden = false;
-    setupAccount();
     await reload();
-    startReminders();
+    setupAccount();
+    if (!S.readOnly) startReminders();
   }
 
   // ---------- auth ----------
@@ -137,6 +139,12 @@
 
   function setupAccount() {
     const btn = $("#account");
+    if (S.readOnly) {
+      const home = location.origin + location.pathname;
+      $("#mode-note").replaceChildren(`Je kijkt mee met '${S.calendars[0]?.name || "agenda"}' (alleen lezen). `,
+        el("a", { href: home }, "Inloggen of een eigen agenda maken"));
+      return;
+    }
     const local = S.store.mode === "local";
     btn.textContent = local ? "L" : (S.user.email || "?")[0].toUpperCase();
     btn.title = local ? "Lokale modus" : S.user.email;
@@ -699,6 +707,7 @@
   }
 
   function openEditor({ occ, start, end, allDay }) {
+    if (S.readOnly) return Promise.resolve();
     hidePopover();
     const ev = occ ? master(occ) : null;
     const s = occ ? occ.start : start;
@@ -794,6 +803,7 @@
       ? "De ander maakt een account aan met dit e-mailadres en ziet de agenda dan onder 'Gedeeld met mij'."
       : "Delen werkt zodra Supabase gekoppeld is: iedereen logt dan in met een eigen account.";
     calForm.share_email.disabled = calForm.share_role.disabled = $("#share-add").disabled = !sharing;
+    renderPublic(sharing ? cal.public_token : null, !!sharing);
     await renderShares();
     calDialog.returnValue = "";
     calDialog.showModal();
@@ -807,6 +817,26 @@
     list.append(...shares.map((s) => el("li", {}, el("span", {}, s.email), el("small", {}, s.role === "editor" ? "Wijzigen" : "Alles zien"),
       el("button", { type: "button", class: "icon small", "aria-label": `Delen met ${s.email} stoppen`, onclick: async () => { await S.store.unshare(editingCal.id, s.email); renderShares(); } }, "✕"))));
   }
+
+  const publicUrl = (token) => `${cfg.PUBLIC_URL ? cfg.PUBLIC_URL.replace(/\/?$/, "/") : location.origin + location.pathname}?public=${token}`;
+  function renderPublic(token, enabled) {
+    $("#public-on").checked = !!token;
+    $("#public-on").disabled = !enabled;
+    $("#public-row").hidden = !token;
+    $("#public-url").value = token ? publicUrl(token) : "";
+  }
+  $("#public-on").addEventListener("change", async (e) => {
+    try {
+      const token = await S.store.setPublic(editingCal.id, e.target.checked);
+      editingCal.public_token = token;
+      renderPublic(token, true);
+    } catch (err) { e.target.checked = !e.target.checked; toast(err.message, 6000); }
+  });
+  $("#public-copy").addEventListener("click", async () => {
+    const url = $("#public-url").value;
+    try { await navigator.clipboard.writeText(url); toast("Openbare link gekopieerd"); }
+    catch { if (inApp) parentCall("copy", url).then(() => toast("Openbare link gekopieerd")).catch(() => toast(url, 8000)); else toast(url, 8000); }
+  });
 
   $("#share-add").addEventListener("click", async () => {
     const email = calForm.share_email.value.trim();

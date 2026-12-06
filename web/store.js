@@ -162,9 +162,43 @@
     async unshare(calendarId, email) {
       this.check(await this.sb.rpc("unshare_calendar", { cal: calendarId, member_email: email.toLowerCase() }));
     }
+    // Public read-only link: returns the token, or null when switched off.
+    async setPublic(calendarId, enabled) {
+      return this.check(await this.sb.rpc("set_calendar_public", { cal: calendarId, enabled }));
+    }
     async respond(eventId, status) {
       this.check(await this.sb.from("event_guests").update({ status }).eq("event_id", eventId).eq("email", this.user.email.toLowerCase()));
     }
+  }
+
+  // Read-only view of one calendar through its public link (?public=<token>), no login.
+  class PublicStore {
+    constructor(cfg, token) {
+      this.mode = "public";
+      this.token = token;
+      this.sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+      this.listeners = [];
+    }
+    async fetch() {
+      const { data, error } = await this.sb.rpc("public_calendar", { token: this.token });
+      if (error) throw new Error(error.message);
+      if (!data) throw new Error("Deze link werkt niet meer. Vraag de eigenaar om een nieuwe.");
+      this.data = data;
+    }
+    async init() {
+      await this.fetch();
+      // Anonymous visitors get no realtime events, so check for changes every minute.
+      setInterval(() => this.fetch().then(() => this.listeners.forEach((f) => f())).catch(() => {}), 60000);
+      return { user: { id: "public", email: "" } };
+    }
+    onChange(f) { this.listeners.push(f); }
+    async listCalendars() {
+      const { events, ...cal } = this.data;
+      return [{ ...cal, role: "viewer" }];
+    }
+    async listEvents() { return this.data.events.map((e) => ({ ...e, guests: [], reminders: [] })); }
+    async listShares() { return []; }
+    async signOut() {}
   }
 
   window.CalStore = {
@@ -172,6 +206,8 @@
     uid,
     create() {
       const cfg = window.CAL_CONFIG || {};
+      const token = new URLSearchParams(location.search).get("public");
+      if (token && cfg.SUPABASE_URL && window.supabase) return new PublicStore(cfg, token);
       if (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && window.supabase) return new SupabaseStore(cfg);
       return new LocalStore();
     },

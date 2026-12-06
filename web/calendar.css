@@ -232,3 +232,9 @@ fieldset { border: 1px solid var(--line); border-radius: 8px; display: flex; gap
   .arow { grid-template-columns: 90px 1fr; }
   .arow .atime, .arow i { display: none; }
 }
+
+#public-url { flex: 1; }
+#cal-form label.check { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+#cal-form label.check input { margin-top: 3px; }
+/* Read-only visitors through a public link: nothing to create, change or ask. */
+.public #side section:has(#cals-own), .public #create, .public #ai, .public #add-cal, .public .tools, .public #account { display: none; }
